@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Starts a throwaway WordPress (SQLite, PHP built-in server) for the A11y Baseline GitHub Action.
 # Env: WORK (dir), URL (http://127.0.0.1:PORT), PROJECT_PATH, PROJECT_TYPE (theme|plugin|none),
-#      FREE_PLUGIN_PATH (checkout of the free plugin, or empty to install from wordpress.org), PRO_PLUGIN_PATH,
+#      FREE_PLUGIN_DIR (the free plugin), PRO_PLUGIN_DIR (the Pro add-on; empty for a free-only scan),
 #      CONTENT (optional WXR file to import).
 set -euo pipefail
 
-: "${WORK:?}" "${URL:?}" "${PRO_PLUGIN_PATH:?}"
+: "${WORK:?}" "${URL:?}" "${FREE_PLUGIN_DIR:?}"
 PROJECT_TYPE="${PROJECT_TYPE:-none}"
 SITE="$WORK/site"
 WP_CLI_VERSION="2.12.0"
@@ -23,15 +23,16 @@ sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$SQLITE_DIR#" -e "s#{SQLITE_PLUGIN
 
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
 wp core install --url="$URL" --title="A11y Baseline" --admin_user=admin --admin_password="$(openssl rand -hex 12)" --admin_email=admin@example.com --skip-email --quiet
+# wp-cli derives siteurl from --path, which breaks redirects after a form post; serve everything from $URL.
+wp option update siteurl "$URL" --quiet
+wp option update home "$URL" --quiet
 
-if [ -n "${FREE_PLUGIN_PATH:-}" ]; then
-	ln -s "$(cd "$FREE_PLUGIN_PATH" && pwd)" "$SITE/wp-content/plugins/a11y-baseline"
-	wp plugin activate a11y-baseline --quiet
-else
-	wp plugin install a11y-baseline --activate --quiet
+ln -s "$(cd "$FREE_PLUGIN_DIR" && pwd)" "$SITE/wp-content/plugins/a11y-baseline"
+wp plugin activate a11y-baseline --quiet
+if [ -n "${PRO_PLUGIN_DIR:-}" ]; then
+	ln -s "$(cd "$PRO_PLUGIN_DIR" && pwd)" "$SITE/wp-content/plugins/a11y-baseline-pro"
+	wp plugin activate a11y-baseline-pro --quiet
 fi
-ln -s "$(cd "$PRO_PLUGIN_PATH" && pwd)" "$SITE/wp-content/plugins/a11y-baseline-pro"
-wp plugin activate a11y-baseline-pro --quiet
 
 case "$PROJECT_TYPE" in
 	theme)
