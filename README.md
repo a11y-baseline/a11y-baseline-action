@@ -8,14 +8,19 @@ On each run, the Action:
 - reports each new issue as an annotation on the changed code, with a summary in the job;
 - writes JUnit, SARIF and a white-label HTML report, and uploads them as a workflow artifact.
 
-This Action requires an A11y Baseline Pro license key. The checks themselves come from the free [A11y Baseline](https://github.com/a11y-baseline/a11y-baseline) plugin.
+This Action requires an A11y Baseline Pro license key ($99/year, see [a11y-baseline.edevsh.com](https://a11y-baseline.edevsh.com)). The checks themselves come from the free [A11y Baseline](https://github.com/a11y-baseline/a11y-baseline) plugin, which you can also run in any other CI with WP-CLI.
 
 ## Usage
 
 1. Add your license key as a repository secret named `A11Y_BASELINE_LICENSE` (Settings → Secrets and variables → Actions).
-2. Create the baseline once on a WordPress site with the plugin installed, and commit the file:
+2. Create the baseline once on a WordPress site with the free plugin installed, and commit the file:
    ```bash
+   # until the plugin is listed on wordpress.org, install it from GitHub
+   git clone https://github.com/a11y-baseline/a11y-baseline.git wp-content/plugins/a11y-baseline
+   wp plugin activate a11y-baseline
+
    wp a11y scan --baseline=a11y-baseline.json --update-baseline
+   git add a11y-baseline.json && git commit -m "Accessibility baseline"
    ```
    You can skip this step: without a baseline, every issue counts as new.
 3. Add `.github/workflows/a11y.yml`:
@@ -38,6 +43,8 @@ jobs:
           license-key: ${{ secrets.A11Y_BASELINE_LICENSE }}
           project-type: theme   # or plugin
 ```
+
+When you fix old issues, run the `--update-baseline` command again and commit the smaller file. A [sample HTML report](https://a11y-baseline.edevsh.com/#report) is on the website.
 
 ### Inputs
 
