@@ -8,7 +8,7 @@ On each run, the Action:
 - reports each new issue as an annotation on the changed code, with a summary in the job;
 - writes JUnit, SARIF and a white-label HTML report, and uploads them as a workflow artifact.
 
-This Action requires an [A11y Baseline Pro](https://dl.edevsh.com) license key. The checks themselves come from the free [A11y Baseline](https://github.com/edevsh/a11y-baseline) plugin.
+This Action requires an A11y Baseline Pro license key. The checks themselves come from the free [A11y Baseline](https://github.com/edevsh/a11y-baseline) plugin.
 
 ## Usage
 
