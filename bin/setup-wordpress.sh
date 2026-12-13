@@ -11,11 +11,19 @@ SITE="$WORK/site"
 WP_CLI_VERSION="2.12.0"
 mkdir -p "$SITE"
 
-curl -sSfLo "$WORK/wp-cli.phar" "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
+# download <url> <file>: retries, and names the URL when it still fails.
+download() {
+	curl -sSfL --retry 3 --retry-all-errors -o "$2" "$1" || {
+		echo "::error title=A11y Baseline::Could not download $1"
+		exit 2
+	}
+}
+
+download "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" "$WORK/wp-cli.phar"
 wp() { php "$WORK/wp-cli.phar" --path="$SITE" "$@"; }
 
 wp core download --quiet
-curl -sSfLo "$WORK/sqlite.zip" https://downloads.wordpress.org/plugin/sqlite-database-integration.latest-stable.zip
+download https://downloads.wordpress.org/plugin/sqlite-database-integration.latest-stable.zip "$WORK/sqlite.zip"
 unzip -q "$WORK/sqlite.zip" -d "$SITE/wp-content/plugins"
 SQLITE_DIR="$SITE/wp-content/plugins/sqlite-database-integration"
 sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$SQLITE_DIR#" -e "s#{SQLITE_PLUGIN}#sqlite-database-integration/load.php#" \

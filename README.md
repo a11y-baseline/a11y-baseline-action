@@ -86,6 +86,6 @@ tests/fetch-plugins.test.sh
 tests/scan.test.sh
 ```
 
-The end-to-end job in `.github/workflows/test.yml` needs a Dodo Payments test-mode key in the `A11Y_BASELINE_LICENSE` secret.
+The end-to-end job in `.github/workflows/test.yml` needs a Dodo Payments test-mode key in the `DODO_TEST_LICENSE_KEY` secret.
 
 License: GPL-2.0-or-later.
