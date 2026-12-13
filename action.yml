@@ -1,0 +1,143 @@
+name: A11y Baseline
+description: Accessibility checks for WordPress themes and plugins. Fails only on issues that are not in the committed baseline.
+author: edevsh
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  license-key:
+    description: A11y Baseline Pro license key. Store it as a secret.
+    required: true
+  license-provider:
+    description: License provider (dodo, or dev for testing this action).
+    default: dodo
+  baseline:
+    description: Baseline file in your repository. Issues listed in it are ignored.
+    default: a11y-baseline.json
+  project-type:
+    description: What this repository is, so it is installed in the test site (theme, plugin or none).
+    default: theme
+  project-path:
+    description: Path of the theme or plugin to install.
+    default: .
+  pages:
+    description: Paths or URLs to scan, comma- or newline-separated. Empty scans the home page and the latest posts and pages.
+    default: ''
+  content:
+    description: Optional WXR export to import as test content.
+    default: ''
+  skip:
+    description: Comma-separated rule ids to leave out.
+    default: ''
+  junit:
+    description: Where to write a JUnit XML report; empty for none.
+    default: a11y-junit.xml
+  sarif:
+    description: Where to write a SARIF report; empty for none.
+    default: a11y.sarif
+  html:
+    description: Where to write the white-label HTML report; empty for none. Print it to PDF from a browser.
+    default: a11y-report.html
+  branding:
+    description: 'JSON file with the HTML report branding: {"name", "client", "logo", "color", "url"}.'
+    default: ''
+  artifact:
+    description: Upload the HTML, JUnit and SARIF reports as the a11y-baseline-reports workflow artifact.
+    default: 'true'
+  upload-sarif:
+    description: Upload the SARIF report to GitHub code scanning (needs GitHub Code Security on private repositories, and security-events write permission).
+    default: 'false'
+  fail-on-new:
+    description: Fail the step when there are new issues.
+    default: 'true'
+  php-version:
+    description: PHP version for the test site.
+    default: '8.3'
+  free-plugin-path:
+    description: Path to a checkout of the free A11y Baseline plugin. Empty installs it from wordpress.org.
+    default: ''
+
+outputs:
+  exit-code:
+    description: 0 no new issues, 1 new issues, 2 the scan could not run.
+    value: ${{ steps.scan.outputs.exit-code }}
+  sarif:
+    description: Path of the SARIF report.
+    value: ${{ inputs.sarif }}
+  junit:
+    description: Path of the JUnit report.
+    value: ${{ inputs.junit }}
+  html:
+    description: Path of the HTML report.
+    value: ${{ inputs.html }}
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: dom, libxml, mbstring, pdo_sqlite
+        coverage: none
+
+    - name: Start WordPress
+      shell: bash
+      env:
+        WORK: ${{ runner.temp }}/a11y-baseline
+        URL: http://127.0.0.1:8089
+        PROJECT_PATH: ${{ inputs.project-path }}
+        PROJECT_TYPE: ${{ inputs.project-type }}
+        FREE_PLUGIN_PATH: ${{ inputs.free-plugin-path }}
+        PRO_PLUGIN_PATH: ${{ github.action_path }}
+        CONTENT: ${{ inputs.content }}
+      run: '"$GITHUB_ACTION_PATH/bin/setup-wordpress.sh"'
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        WORK: ${{ runner.temp }}/a11y-baseline
+        URL: http://127.0.0.1:8089
+        BASELINE: ${{ inputs.baseline }}
+        PAGES: ${{ inputs.pages }}
+        SKIP: ${{ inputs.skip }}
+        JUNIT_PATH: ${{ inputs.junit }}
+        SARIF_PATH: ${{ inputs.sarif }}
+        HTML_PATH: ${{ inputs.html }}
+        A11Y_BASELINE_BRANDING: ${{ inputs.branding }}
+        A11Y_BASELINE_LICENSE: ${{ inputs.license-key }}
+        A11Y_BASELINE_PRO_PROVIDER: ${{ inputs.license-provider }}
+        A11Y_BASELINE_REPORT_FILE: ${{ inputs.baseline }}
+        FAIL_ON_NEW: ${{ inputs.fail-on-new }}
+      run: |
+        set +e
+        "$GITHUB_ACTION_PATH/bin/scan.sh"
+        code=$?
+        if [ "$code" = 2 ] || { [ "$code" = 1 ] && [ "$FAIL_ON_NEW" = true ]; }; then
+          exit "$code"
+        fi
+        exit 0
+
+    - name: Upload reports
+      if: always() && inputs.artifact == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: a11y-baseline-reports
+        path: |
+          ${{ inputs.html }}
+          ${{ inputs.junit }}
+          ${{ inputs.sarif }}
+        if-no-files-found: ignore
+
+    - name: Upload SARIF
+      if: always() && inputs.upload-sarif == 'true' && inputs.sarif != '' && hashFiles(inputs.sarif) != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif }}
+        category: a11y-baseline
+
+    - name: Stop WordPress
+      if: always()
+      shell: bash
+      run: 'kill "$(cat "$RUNNER_TEMP/a11y-baseline/server.pid" 2>/dev/null)" 2>/dev/null || true'
