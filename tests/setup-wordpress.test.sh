@@ -38,3 +38,15 @@ kill "$(cat "$T/work/server.pid")" 2>/dev/null; rm -rf "$T/work" "$T/calls"
 run PRO_PLUGIN_DIR= || fail "free only: $(cat "$T/out")"
 if grep -q 'a11y-baseline-pro' "$T/calls"; then fail "free only: no Pro"; fi
 echo "setup-wordpress: ok"
+
+# A failed download names the URL instead of a bare curl exit code.
+kill "$(cat "$T/work/server.pid" 2>/dev/null)" 2>/dev/null; rm -rf "$T/work" "$T/calls"
+cat > "$T/bin/curl" <<'FAKE'
+#!/usr/bin/env bash
+case "$*" in *sqlite*) exit 22 ;; *-o*) ;; *) exit 0 ;; esac
+FAKE
+run PRO_PLUGIN_DIR=
+code=$?
+[ "$code" = 2 ] || fail "a failed download exits 2, not $code"
+grep -q '^::error title=A11y Baseline::Could not download https://downloads.wordpress.org/plugin/sqlite-database-integration' "$T/out" || fail "names the URL: $(cat "$T/out")"
+echo "setup-wordpress download errors: ok"
