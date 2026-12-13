@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Daily, so a broken download server or Dodo change shows up before customers notice.
+    - cron: '17 5 * * *'
 
 permissions:
   contents: read
