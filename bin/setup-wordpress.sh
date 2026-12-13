@@ -23,6 +23,9 @@ sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$SQLITE_DIR#" -e "s#{SQLITE_PLUGIN
 
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
 wp core install --url="$URL" --title="A11y Baseline" --admin_user=admin --admin_password="$(openssl rand -hex 12)" --admin_email=admin@example.com --skip-email --quiet
+# wp-cli derives siteurl from --path, which breaks redirects after a form post; serve everything from $URL.
+wp option update siteurl "$URL" --quiet
+wp option update home "$URL" --quiet
 
 ln -s "$(cd "$FREE_PLUGIN_DIR" && pwd)" "$SITE/wp-content/plugins/a11y-baseline"
 wp plugin activate a11y-baseline --quiet

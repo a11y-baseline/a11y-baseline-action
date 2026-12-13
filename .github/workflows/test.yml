@@ -16,6 +16,7 @@ jobs:
       - run: shellcheck bin/*.sh tests/*.sh
       - run: tests/fetch-plugins.test.sh
       - run: tests/scan.test.sh
+      - run: tests/setup-wordpress.test.sh
 
   end-to-end:
     # Downloads both plugins from dl.edevsh.com with a Dodo test-mode key and scans a fixture theme.
