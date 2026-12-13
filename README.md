@@ -8,7 +8,7 @@ On each run, the Action:
 - reports each new issue as an annotation on the changed code, with a summary in the job;
 - writes JUnit, SARIF and a white-label HTML report, and uploads them as a workflow artifact.
 
-This Action requires an A11y Baseline Pro license key. The checks themselves come from the free [A11y Baseline](https://github.com/edevsh/a11y-baseline) plugin.
+This Action requires an A11y Baseline Pro license key. The checks themselves come from the free [A11y Baseline](https://github.com/a11y-baseline/a11y-baseline) plugin.
 
 ## Usage
 
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: edevsh/a11y-baseline-action@v1
+      - uses: a11y-baseline/a11y-baseline-action@v1
         with:
           license-key: ${{ secrets.A11Y_BASELINE_LICENSE }}
           project-type: theme   # or plugin

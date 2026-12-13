@@ -1,6 +1,6 @@
 name: A11y Baseline for WordPress
 description: Accessibility checks for WordPress themes and plugins. Fails only on issues that are not in the committed baseline.
-author: edevsh
+author: a11y-baseline
 branding:
   icon: check-circle
   color: green
