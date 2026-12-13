@@ -32,15 +32,13 @@ run() {
 }
 envval() { sed -n "s/^$2=//p" "$T/$1.env"; }
 
-run ok
-[ $? = 0 ] || fail "ok: exit $?: $(cat "$T/ok.out")"
+run ok || fail "ok: $(cat "$T/ok.out")"
 grep -qx '::add-mask::good' "$T/ok.out" || fail "masks the license key"
 [ -f "$(envval ok FREE_PLUGIN_DIR)/a11y-baseline.php" ] || fail "free plugin unpacked: $(cat "$T/ok.env")"
 [ -f "$(envval ok PRO_PLUGIN_DIR)/a11y-baseline-pro.php" ] || fail "pro plugin unpacked"
 grep -q 'A11y Baseline 1.0.0, Pro 2.0.0' "$T/ok.out" || fail "says which versions it uses: $(cat "$T/ok.out")"
 
-run pinned PRO_VERSION=1.9.0 FREE_VERSION=1.0.0
-[ $? = 0 ] || fail "pinned: $(cat "$T/pinned.out")"
+run pinned PRO_VERSION=1.9.0 FREE_VERSION=1.0.0 || fail "pinned: $(cat "$T/pinned.out")"
 grep -q 'Pro 1.9.0' "$T/pinned.out" || fail "uses the pinned Pro version"
 
 run rejected LICENSE_KEY=stolen
@@ -50,8 +48,7 @@ grep -q '^::error title=A11y Baseline::.*license key' "$T/rejected.out" || fail 
 run nokey LICENSE_KEY=
 [ $? = 2 ] || fail "no key stops the step"
 
-run down LICENSE_KEY=down
-[ $? = 0 ] || fail "license server down still scans: $(cat "$T/down.out")"
+run down LICENSE_KEY=down || fail "license server down still scans: $(cat "$T/down.out")"
 grep -q '^::warning title=A11y Baseline::' "$T/down.out" || fail "warns when the license server is down"
 [ -z "$(envval down PRO_PLUGIN_DIR)" ] || fail "no Pro when the license server is down"
 [ -n "$(envval down FREE_PLUGIN_DIR)" ] || fail "free plugin still there"
@@ -65,8 +62,7 @@ run badsha
 grep -qi 'checksum' "$T/badsha.out" || fail "says the checksum did not match"
 
 mkdir -p "$T/local/free" "$T/local/pro"
-run local FREE_PLUGIN_PATH="$T/local/free" PRO_PLUGIN_PATH="$T/local/pro" LICENSE_KEY= DOWNLOAD_URL=http://127.0.0.1:1
-[ $? = 0 ] || fail "local paths need no download: $(cat "$T/local.out")"
+run local FREE_PLUGIN_PATH="$T/local/free" PRO_PLUGIN_PATH="$T/local/pro" LICENSE_KEY= DOWNLOAD_URL=http://127.0.0.1:1 || fail "local paths need no download: $(cat "$T/local.out")"
 [ "$(envval local FREE_PLUGIN_DIR)" = "$T/local/free" ] && [ "$(envval local PRO_PLUGIN_DIR)" = "$T/local/pro" ] || fail "uses the local paths"
 
 echo "fetch-plugins: ok"

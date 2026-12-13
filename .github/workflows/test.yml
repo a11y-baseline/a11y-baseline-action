@@ -1,0 +1,77 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck bin/*.sh tests/*.sh
+      - run: tests/fetch-plugins.test.sh
+      - run: tests/scan.test.sh
+
+  end-to-end:
+    # Downloads both plugins from dl.edevsh.com with a Dodo test-mode key and scans a fixture theme.
+    # Skipped (not failed) where the secret is not available, such as pull requests from forks.
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.A11Y_BASELINE_LICENSE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on a fixture theme with one image without alt
+        if: env.HAS_KEY == 'true'
+        id: a11y
+        uses: ./
+        with:
+          license-key: ${{ secrets.A11Y_BASELINE_LICENSE }}
+          license-provider: dodo-test
+          project-type: theme
+          project-path: tests/fixture-theme
+          pages: /
+          baseline: tests/missing-baseline.json
+          branding: tests/branding.json
+          fail-on-new: 'false'
+      - name: Check outputs
+        if: env.HAS_KEY == 'true'
+        shell: bash
+        env:
+          EXIT_CODE: ${{ steps.a11y.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "$EXIT_CODE" = 1 || { echo "exit-code=$EXIT_CODE, expected 1"; exit 1; }
+          python3 - <<'PY'
+          import json, xml.etree.ElementTree as ET
+          sarif = json.load(open("a11y.sarif"))
+          results = sarif["runs"][0]["results"]
+          assert [r["ruleId"] for r in results] == ["img-alt"], results
+          suite = ET.parse("a11y-junit.xml").getroot().find("testsuite")
+          assert suite.get("failures") == "1", ET.tostring(suite)
+          html = open("a11y-report.html").read()
+          assert "Accessibility report: Fixture Client" in html and "Prepared by Fixture Agency" in html, html[:500]
+          print("ok - SARIF, JUnit and branded HTML have the one img-alt issue")
+          PY
+
+      - name: A rejected key stops the action
+        if: env.HAS_KEY == 'true'
+        id: rejected
+        continue-on-error: true
+        uses: ./
+        with:
+          license-key: not-a-real-key
+          project-type: theme
+          project-path: tests/fixture-theme
+          pages: /
+          artifact: 'false'
+      - name: Check the rejected run failed
+        if: env.HAS_KEY == 'true'
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.rejected.outcome }}
+        run: test "$OUTCOME" = failure
