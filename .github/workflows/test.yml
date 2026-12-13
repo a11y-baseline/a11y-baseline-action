@@ -27,7 +27,7 @@ jobs:
     # Skipped (not failed) where the secret is not available, such as pull requests from forks.
     runs-on: ubuntu-latest
     env:
-      HAS_KEY: ${{ secrets.A11Y_BASELINE_LICENSE != '' }}
+      HAS_KEY: ${{ secrets.DODO_TEST_LICENSE_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Run the action on a fixture theme with one image without alt
@@ -35,7 +35,7 @@ jobs:
         id: a11y
         uses: ./
         with:
-          license-key: ${{ secrets.A11Y_BASELINE_LICENSE }}
+          license-key: ${{ secrets.DODO_TEST_LICENSE_KEY }}
           license-provider: dodo-test
           project-type: theme
           project-path: tests/fixture-theme
