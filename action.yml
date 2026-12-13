@@ -1,4 +1,4 @@
-name: A11y Baseline
+name: A11y Baseline for WordPress
 description: Accessibility checks for WordPress themes and plugins. Fails only on issues that are not in the committed baseline.
 author: edevsh
 branding:
@@ -10,7 +10,7 @@ inputs:
     description: A11y Baseline Pro license key. Store it as a secret.
     required: true
   license-provider:
-    description: License provider (dodo, or dev for testing this action).
+    description: License provider (dodo, or dev for testing this action with local plugin checkouts).
     default: dodo
   baseline:
     description: Baseline file in your repository. Issues listed in it are ignored.
@@ -54,8 +54,20 @@ inputs:
   php-version:
     description: PHP version for the test site.
     default: '8.3'
+  free-version:
+    description: Version of the free A11y Baseline plugin, or latest.
+    default: latest
+  pro-version:
+    description: Version of the A11y Baseline Pro add-on, or latest.
+    default: latest
+  download-url:
+    description: Where the plugins are downloaded from.
+    default: https://dl.edevsh.com
   free-plugin-path:
-    description: Path to a checkout of the free A11y Baseline plugin. Empty installs it from wordpress.org.
+    description: Path to a checkout of the free plugin, used instead of the download (for testing).
+    default: ''
+  pro-plugin-path:
+    description: Path to a checkout of the Pro add-on, used instead of the download (for testing).
     default: ''
 
 outputs:
@@ -81,6 +93,18 @@ runs:
         extensions: dom, libxml, mbstring, pdo_sqlite
         coverage: none
 
+    - name: Get the plugins
+      shell: bash
+      env:
+        WORK: ${{ runner.temp }}/a11y-baseline
+        DOWNLOAD_URL: ${{ inputs.download-url }}
+        LICENSE_KEY: ${{ inputs.license-key }}
+        FREE_VERSION: ${{ inputs.free-version }}
+        PRO_VERSION: ${{ inputs.pro-version }}
+        FREE_PLUGIN_PATH: ${{ inputs.free-plugin-path }}
+        PRO_PLUGIN_PATH: ${{ inputs.pro-plugin-path }}
+      run: '"$GITHUB_ACTION_PATH/bin/fetch-plugins.sh"'
+
     - name: Start WordPress
       shell: bash
       env:
@@ -88,8 +112,6 @@ runs:
         URL: http://127.0.0.1:8089
         PROJECT_PATH: ${{ inputs.project-path }}
         PROJECT_TYPE: ${{ inputs.project-type }}
-        FREE_PLUGIN_PATH: ${{ inputs.free-plugin-path }}
-        PRO_PLUGIN_PATH: ${{ github.action_path }}
         CONTENT: ${{ inputs.content }}
       run: '"$GITHUB_ACTION_PATH/bin/setup-wordpress.sh"'
 
